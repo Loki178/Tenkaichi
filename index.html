@@ -385,9 +385,9 @@
 
 <script>
 const FIGHTERS = [
-  { id: 1, name: "Kamiizumi Ise-no-Kami", clan: "Shibata", fue: 85, vel: 98, tec: 100, let: 97, passive: "Puertas Celestiales: Pierde -5 en todos los stats cada ronda por su vejez." },
+  { id: 1, name: "Kamiizumi Ise-no-Kami", clan: "Shibata", fue: 85, vel: 98, tec: 100, let: 97, passive: "Puertas Celestiales: quema su vida para alcanzar la cima marcial. +8 en todos los stats en cada duelo, pero pierde 5 HP en cada intercambio (nunca lo mata solo)." },
   { id: 2, name: "Hino Choko", clan: "Hashiba", fue: 100, vel: 92, tec: 85, let: 95, passive: "Cuerpo Divino: Recibe mitad de daño en el Turno 1." },
-  { id: 3, name: "Ito Ittosai", clan: "Niwa", fue: 88, vel: 94, tec: 98, let: 90, passive: "Genio Adaptable: Gana +10 TEC y VEL tras el Turno 1." },
+  { id: 3, name: "Ito Ittosai", clan: "Niwa", fue: 88, vel: 94, tec: 98, let: 90, passive: "Genio Adaptable: Gana +8 TEC y VEL tras el Turno 1." },
   { id: 4, name: "Yagyu Munenori", clan: "Oda", fue: 82, vel: 95, tec: 97, let: 92, passive: "Ejecución: Doble crítico si el rival tiene menos de 50 HP." },
   { id: 5, name: "Honda Tadakatsu", clan: "Tokugawa", fue: 98, vel: 82, tec: 88, let: 94, passive: "Voluntad: Sobrevive con 1 HP al primer golpe mortal." },
   { id: 6, name: "Miyamoto Musashi", clan: "Chosokabe", fue: 86, vel: 91, tec: 92, let: 89, passive: "Evolución: Gana +6 en todos los stats al superar cada ronda." },
@@ -409,6 +409,8 @@ const CLAN_COLORS = {
   "Maeda": "#f08ab8", "Oda Nobutada": "#c26ff0", "Uesugi": "#7fdcea", "Konoe": "#d3b6ff",
   "Shimazu": "#f0c060", "Takigawa": "#a3ee6a", "Mori": "#f06a86"
 };
+
+const KAMI_BOOST = 8, KAMI_BURN = 5, ITO_BONUS = 8; // ajustes de balance
 
 const EVENTS_POOL = [
   { title: "Médicos del Clan", desc: "Recuperas +35 HP, pero pierdes -3 VEL por los vendajes.", type: "normal", apply: (p) => { p.hp = Math.min(100, p.hp + 35); p.vel -= 3; } },
@@ -529,6 +531,16 @@ function startMatch() {
     addLog(`🧪 El veneno hace efecto: ${enemy.name} pierde ${player.nextEnemyPoison} HP antes de empezar.`, "log-gold");
     player.nextEnemyPoison = 0;
   }
+  if (player.id === 1) {
+    player.fue += KAMI_BOOST; player.vel += KAMI_BOOST; player.tec += KAMI_BOOST; player.let += KAMI_BOOST;
+    player.tempFue = (player.tempFue || 0) + KAMI_BOOST; player.tempVel = (player.tempVel || 0) + KAMI_BOOST;
+    player.tempTec = (player.tempTec || 0) + KAMI_BOOST; player.tempLet = (player.tempLet || 0) + KAMI_BOOST;
+    addLog(`🚪 Kamiizumi abre las Puertas Celestiales: +${KAMI_BOOST} en todo, pero su vida se consume.`, "log-gold");
+  }
+  if (enemy.id === 1) {
+    enemy.fue += KAMI_BOOST; enemy.vel += KAMI_BOOST; enemy.tec += KAMI_BOOST; enemy.let += KAMI_BOOST;
+    addLog(`🚪 ¡Kamiizumi abre las Puertas Celestiales! Su poder se dispara.`, "log-crit");
+  }
   if (player.id === 15) {
     enemy.hp -= 22;
     addLog(`🥷 Trucos Shinobi de Hanzo: ${enemy.name} cae en una trampa (-22 HP).`, "log-gold");
@@ -593,6 +605,10 @@ function playTurn() {
 
   addLog(`<b>--- Intercambio ${turn} ---</b>`);
 
+  // Kamiizumi: las Puertas Celestiales consumen su vida (no puede matarlo)
+  if (player.id === 1) { player.hp = Math.max(1, player.hp - KAMI_BURN); addLog(`🚪 Las Puertas Celestiales te consumen (-${KAMI_BURN} HP).`, "log-crit"); }
+  if (enemy.id === 1) { enemy.hp = Math.max(1, enemy.hp - KAMI_BURN); addLog(`🚪 Las Puertas Celestiales consumen a Kamiizumi (-${KAMI_BURN} HP).`); }
+
   // Pasivas por turno
   if (player.id === 13) { player.tec += 6; player.let += 4; player.fue += 3; player.tempTec = (player.tempTec || 0) + 6; player.tempLet = (player.tempLet || 0) + 4; player.tempFue = (player.tempFue || 0) + 3; addLog(`📐 Sasaki Kojiro analiza el patrón (+6 TEC, +4 LET, +3 FUE).`, "log-gold"); }
   if (enemy.id === 13) { enemy.tec += 6; enemy.let += 4; enemy.fue += 3; }
@@ -616,8 +632,8 @@ function playTurn() {
 
   // Adaptación Ito Ittosai tras turno 1
   if (turn === 1) {
-    if (player.id === 3) { player.tec += 10; player.vel += 10; player.tempTec = (player.tempTec || 0) + 10; player.tempVel = (player.tempVel || 0) + 10; addLog(`⚡ Ito Ittosai se adapta al estilo rival (+10 TEC/VEL).`, "log-gold"); }
-    if (enemy.id === 3) { enemy.tec += 10; enemy.vel += 10; }
+    if (player.id === 3) { player.tec += ITO_BONUS; player.vel += ITO_BONUS; player.tempTec = (player.tempTec || 0) + ITO_BONUS; player.tempVel = (player.tempVel || 0) + ITO_BONUS; addLog(`⚡ Ito Ittosai se adapta al estilo rival (+${ITO_BONUS} TEC/VEL).`, "log-gold"); }
+    if (enemy.id === 3) { enemy.tec += ITO_BONUS; enemy.vel += ITO_BONUS; }
   }
 
   updateCombatHUD();
@@ -762,9 +778,6 @@ function finishMatch() {
     }
 
     // Pasivas entre rondas
-    if (player.id === 1) {
-      player.fue -= 5; player.vel -= 5; player.tec -= 5; player.let -= 5;
-    }
     if (player.id === 6) {
       player.fue += 6; player.vel += 6; player.tec += 6; player.let += 6;
     }
