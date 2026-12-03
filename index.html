@@ -240,6 +240,41 @@
     top: -6px;
     left: 0;
   }
+
+  /* PROGRESO DEL TORNEO */
+  .progress-track { display: flex; gap: 4px; margin: 0 0 14px; }
+  .p-step {
+    flex: 1; text-align: center; position: relative; padding-top: 14px;
+    font-family: 'Bebas Neue', Impact, 'Arial Narrow', sans-serif;
+    font-size: 1rem; letter-spacing: 1px; color: #6b6b78; text-transform: uppercase;
+  }
+  .p-step::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 7px;
+    background: #2b2b33; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  }
+  .p-step.done { color: var(--gold); }
+  .p-step.done::before { background: var(--gold); }
+  .p-step.current { color: #fff; }
+  .p-step.current::before { background: var(--red); box-shadow: 0 0 10px var(--red); }
+
+  /* ELECCION DE ESTILO */
+  .style-title { font-family: 'Bebas Neue', Impact, 'Arial Narrow', sans-serif; font-weight: 400; font-size: 1.8rem; letter-spacing: 1px; text-align: center; margin: 0; }
+  .style-sub { text-align: center; color: #d6d6de; margin: 4px 0 14px; font-size: 0.9rem; }
+  .style-card {
+    --clan: var(--gold);
+    position: relative; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 4px; padding: 14px 14px 14px 26px; margin-bottom: 12px; cursor: pointer; transition: 0.2s; overflow: hidden;
+  }
+  .style-card::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 14px; background: var(--clan);
+    clip-path: polygon(0 0, 100% 0, 55% 100%, 0 100%);
+  }
+  .style-card:hover, .style-card:active { border-color: var(--clan); transform: translateY(-2px); box-shadow: 0 5px 18px color-mix(in srgb, var(--clan) 40%, transparent); }
+  .style-card h3 { font-family: 'Bebas Neue', Impact, 'Arial Narrow', sans-serif; font-weight: 400; font-size: 1.7rem; letter-spacing: 1px; margin: 0 0 4px; color: var(--clan); }
+  .style-card b { color: var(--clan); }
+  .style-card p { margin: 0; font-size: 0.9rem; line-height: 1.4; color: #d6d6de; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: #b4b4c2; margin-top: 4px; }
+  .btn-ghost:hover { background: #1f1f26; }
 </style>
 </head>
 <body>
@@ -254,8 +289,30 @@
     <div class="grid" id="roster-grid"></div>
   </div>
 
+  <!-- PANTALLA 1B: ESTILO DE COMBATE -->
+  <div id="screen-style" class="screen">
+    <h2 class="style-title">¿Qué clase de guerrero eres?</h2>
+    <div class="style-sub" id="style-fighter-name"></div>
+    <p class="style-sub" style="margin-top:0;">Define cómo se juegan TODOS los minijuegos del torneo (Destello del Iai y Choque Final). No se puede cambiar después.</p>
+
+    <div class="style-card" style="--clan:#f5a30a;" onclick="chooseStyle('cabulero')">
+      <h3>🎲 Cabulero</h3>
+      <p><b>El ídolo de siempre:</b> los minijuegos se deciden a pura suerte. Tus stats inclinan un poco la balanza, pero manda el destino.</p>
+    </div>
+    <div class="style-card" style="--clan:#c4b5fd;" onclick="chooseStyle('mixto')">
+      <h3>🔀 Mixto</h3>
+      <p><b>Un poco y un poco:</b> en cada minijuego se sortea si lo juegas tú o lo decide la suerte.</p>
+    </div>
+    <div class="style-card" style="--clan:#22e65a;" onclick="chooseStyle('habilidoso')">
+      <h3>🧠 Habilidoso</h3>
+      <p><b>Todo en tus manos:</b> juegas tú todos los minijuegos. A cambio, la zona verde del Choque Final es más ancha.</p>
+    </div>
+    <button class="btn-ghost" onclick="showScreen('screen-select')">← Cambiar guerrero</button>
+  </div>
+
   <!-- PANTALLA 2: LLAVES DEL TORNEO -->
   <div id="screen-bracket" class="screen">
+    <div class="progress-track"></div>
     <div class="bracket-box">
       <div class="round-title" id="bracket-round-title">Octavos de Final</div>
       <div id="bracket-list"></div>
@@ -265,6 +322,7 @@
 
   <!-- PANTALLA 3: ARENA DE COMBATE -->
   <div id="screen-combat" class="screen">
+    <div class="progress-track"></div>
     <div class="arena">
       <div style="text-align:center; color:var(--gold); font-weight:bold; margin-bottom:10px;" id="turn-indicator">INTERCAMBIO 1 / 5</div>
       <div class="fighters-hud">
@@ -286,6 +344,7 @@
 
   <!-- PANTALLA 4: EVENTOS ENTRE RONDAS -->
   <div id="screen-events" class="screen">
+    <div class="progress-track"></div>
     <div class="bracket-box">
       <h2 style="color:var(--gold); margin-top:0;">Sobreviviste a la ronda</h2>
       <p>Tu vida actual: <b id="event-hp-display" style="color:var(--red);"></b>. Elige una decisión antes del próximo duelo:</p>
@@ -342,10 +401,10 @@ const FIGHTERS = [
 ];
 
 const CLAN_COLORS = {
-  "Shibata": "#e8c547", "Hashiba": "#e0533d", "Niwa": "#4fb3a9", "Oda": "#8a6fe0",
-  "Tokugawa": "#6fae5f", "Chosokabe": "#4f8fe0", "Hojo": "#d6d6de", "Akechi": "#e08a3d",
-  "Maeda": "#e06fa8", "Oda Nobutada": "#b04fe0", "Uesugi": "#5fd0e0", "Konoe": "#c9a0ff",
-  "Shimazu": "#e0b04f", "Takigawa": "#8fe04f", "Mori": "#e04f6f"
+  "Shibata": "#f0d060", "Hashiba": "#ef6b55", "Niwa": "#6fd6cb", "Oda": "#a08cf0",
+  "Tokugawa": "#82c874", "Chosokabe": "#6fa8f0", "Hojo": "#e2e2ea", "Akechi": "#f09a52",
+  "Maeda": "#f08ab8", "Oda Nobutada": "#c26ff0", "Uesugi": "#7fdcea", "Konoe": "#d3b6ff",
+  "Shimazu": "#f0c060", "Takigawa": "#a3ee6a", "Mori": "#f06a86"
 };
 
 const EVENTS_POOL = [
@@ -395,8 +454,25 @@ function showScreen(id) {
   document.getElementById(id).classList.add("active");
 }
 
+let pendingFighter = null;
+
+function renderProgress() {
+  const names = ["Octavos", "Cuartos", "Semis", "Final"];
+  document.querySelectorAll(".progress-track").forEach(el => {
+    el.innerHTML = names.map((n, i) =>
+      `<div class="p-step ${i < roundIndex ? "done" : (i === roundIndex ? "current" : "")}">${n}</div>`).join("");
+  });
+}
+
 function selectFighter(f) {
-  player = { ...f, hp: 100, nextEnemyPoison: 0, fireArena: false };
+  pendingFighter = f;
+  document.getElementById("style-fighter-name").innerText = f.name + " · Clan " + f.clan;
+  showScreen("screen-style");
+}
+
+function chooseStyle(style) {
+  const f = pendingFighter;
+  player = { ...f, hp: 100, nextEnemyPoison: 0, fireArena: false, style: style };
   // Mezclar rivales y armar llaves
   let others = FIGHTERS.filter(x => x.id !== f.id).sort(() => Math.random() - 0.5);
   let all = [player, ...others];
@@ -409,6 +485,7 @@ function selectFighter(f) {
 }
 
 function renderBracket() {
+  renderProgress();
   document.getElementById("bracket-round-title").innerText = `${ROUND_NAMES[roundIndex]} (Tu HP: ${player.hp})`;
   const list = document.getElementById("bracket-list");
   list.innerHTML = "";
@@ -457,12 +534,14 @@ function startMatch() {
     addLog(`💉 Fuma Kotaro inyecta la droga prohibida (+15 FUE temporal).`, "log-gold");
   }
 
+  renderProgress();
   updateCombatHUD();
   showScreen("screen-combat");
 
   // Minijuego Iai en turno 1 si es Hayashizaki o tiene >93 VEL
   if (player.id === 8 || player.vel >= 94) {
-    launchIaiMinigame();
+    if (useSkillMinigame()) launchIaiMinigame();
+    else resolveIaiByLuck();
   }
 }
 
@@ -487,7 +566,8 @@ function updateCombatHUD() {
 
 function playTurn() {
   if (turn > 5) {
-    launchClashMinigame();
+    if (useSkillMinigame()) launchClashMinigame();
+    else resolveClashByLuck();
     return;
   }
 
@@ -536,17 +616,13 @@ function playTurn() {
 }
 
 function executeAttack(att, def, isPlayerAtt) {
-  // Cálculo evasión
+  // Evasión: probabilidad máxima 35%. Una esquiva REDUCE el daño a la mitad, no lo evita.
   let dodgeChance = (def.vel - att.tec) + 15;
   if (def.id === 12) dodgeChance += 15; // Toda Seigen
   if (def.id === 9 && att.fue > def.fue) dodgeChance += 15; // Inshun
   if (att.id === 14) dodgeChance += 20; // Togo es fácil de esquivar
-  dodgeChance = Math.max(5, Math.min(65, dodgeChance));
-
-  if (Math.random() * 100 < dodgeChance) {
-    addLog(`💨 ${def.name} esquiva el ataque de ${att.name} por milímetros.`);
-    return;
-  }
+  dodgeChance = Math.max(5, Math.min(35, dodgeChance));
+  const dodged = Math.random() * 100 < dodgeChance;
 
   // Cálculo daño
   let bonusFue = (att.id === 7) ? 15 : 0;
@@ -568,6 +644,9 @@ function executeAttack(att, def, isPlayerAtt) {
     addLog(`🛡️ El cuerpo divino de Hino Choko absorbe la mitad del impacto.`);
   }
 
+  // Esquiva parcial: reduce el daño a la mitad (mínimo 1)
+  if (dodged) dmg = Math.max(1, Math.floor(dmg * 0.5));
+
   def.hp -= dmg;
 
   // Honda Tadakatsu pasiva sobrevivir a 1 HP
@@ -584,7 +663,11 @@ function executeAttack(att, def, isPlayerAtt) {
     }
   }
 
-  if (isCrit) {
+  if (dodged && isCrit) {
+    addLog(`💨 ${def.name} esquiva parcialmente el golpe crítico de ${att.name} y recibe ${dmg} de daño.`, "log-crit");
+  } else if (dodged) {
+    addLog(`💨 ${def.name} esquiva a medias el ataque de ${att.name} y recibe solo ${dmg} de daño.`);
+  } else if (isCrit) {
     addLog(`💥 ¡GOLPE CRÍTICO! ${att.name} conecta un tajo brutal de ${dmg} de daño.`, "log-crit");
   } else {
     addLog(`⚔️ ${att.name} golpea a ${def.name} por ${dmg} de daño.`);
@@ -657,6 +740,7 @@ function finishMatch() {
 }
 
 function openEventsScreen() {
+  renderProgress();
   document.getElementById("event-hp-display").innerText = `${player.hp} / 100 HP`;
   const container = document.getElementById("events-container");
   container.innerHTML = "";
@@ -677,6 +761,44 @@ function openEventsScreen() {
   });
 
   showScreen("screen-events");
+}
+
+/* ================= ESTILO DE COMBATE: HABILIDAD O SUERTE ================= */
+function useSkillMinigame() {
+  if (player.style === "habilidoso") return true;
+  if (player.style === "cabulero") return false;
+  return Math.random() < 0.5; // mixto: se sortea cada vez
+}
+
+function resolveIaiByLuck() {
+  const r = Math.random();
+  addLog(`🎲 El destino decide el destello del Iai...`, "log-gold");
+  if (r < 0.3) {
+    enemy.hp -= 35;
+    addLog(`⚡ ¡CORTE RELÁMPAGO PERFECTO! Haces 35 de daño antes del Turno 1.`, "log-gold");
+  } else if (r < 0.7) {
+    enemy.hp -= 15;
+    addLog(`⚔️ Buen desenfunde: conectas un corte inicial de 15 de daño.`, "log-gold");
+  } else {
+    player.hp -= 15;
+    addLog(`❌ Fallas el desenfunde y ${enemy.name} te castiga (-15 HP).`, "log-crit");
+  }
+  updateCombatHUD();
+  if (player.hp <= 0 || enemy.hp <= 0) finishMatch();
+}
+
+function resolveClashByLuck() {
+  const chance = Math.max(25, Math.min(75, Math.round(40 + (player.tec - enemy.tec) * 0.5 + (player.hp - enemy.hp) * 0.2)));
+  addLog(`🎲 El destino decide el Choque Final (${chance}% a tu favor)...`, "log-gold");
+  if (Math.random() * 100 < chance) {
+    enemy.hp = 0;
+    addLog(`💥 ¡IMPACTO DEFINITIVO EN EL CHOQUE FINAL! Partes en dos el arma de ${enemy.name}.`, "log-gold");
+  } else {
+    player.hp = 0;
+    addLog(`💀 La suerte te abandona... ${enemy.name} te atraviesa.`, "log-crit");
+  }
+  updateCombatHUD();
+  finishMatch();
 }
 
 /* ================= MINIJUEGO 1: DESTELLO DEL IAI ================= */
@@ -747,7 +869,7 @@ function launchClashMinigame() {
   document.getElementById("mg-clash-container").style.display = "block";
 
   // El ancho de la zona verde depende de tu TEC y HP restante
-  zoneWidth = Math.max(28, Math.min(110, Math.floor((player.tec * 0.5) + (player.hp * 0.3))));
+  zoneWidth = Math.max(28, Math.min(110, Math.floor((player.tec * 0.5) + (player.hp * 0.3)))) + (player.style === "habilidoso" ? 10 : 0);
   zoneStart = Math.floor((300 - zoneWidth) / 2);
 
   const zoneEl = document.getElementById("clash-zone");
