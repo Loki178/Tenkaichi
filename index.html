@@ -291,21 +291,21 @@
 
   <!-- PANTALLA 1B: ESTILO DE COMBATE -->
   <div id="screen-style" class="screen">
-    <h2 class="style-title">¿Qué clase de guerrero eres?</h2>
+    <h2 class="style-title">Elige tu camino</h2>
     <div class="style-sub" id="style-fighter-name"></div>
-    <p class="style-sub" style="margin-top:0;">Define cómo se juegan TODOS los minijuegos del torneo (Destello del Iai y Choque Final). No se puede cambiar después.</p>
+    <p class="style-sub" style="margin-top:0;">Decide cómo se resuelven los minijuegos de todo el torneo (Destello del Iai y Choque Final). No podrás cambiarlo después.</p>
 
     <div class="style-card" style="--clan:#f5a30a;" onclick="chooseStyle('cabulero')">
-      <h3>🎲 Cabulero</h3>
-      <p><b>El ídolo de siempre:</b> los minijuegos se deciden a pura suerte. Tus stats inclinan un poco la balanza, pero manda el destino.</p>
+      <h3>🎲 Apostador</h3>
+      <p>Confías en el destino. Los minijuegos se resuelven solos con el azar, aunque tus stats y tu vida inclinan un poco la balanza.</p>
     </div>
     <div class="style-card" style="--clan:#c4b5fd;" onclick="chooseStyle('mixto')">
-      <h3>🔀 Mixto</h3>
-      <p><b>Un poco y un poco:</b> en cada minijuego se sortea si lo juegas tú o lo decide la suerte.</p>
+      <h3>🔀 Equilibrista</h3>
+      <p>Mitad filo, mitad fortuna. Antes de cada minijuego se sortea si lo juegas tú o lo decide la suerte.</p>
     </div>
     <div class="style-card" style="--clan:#22e65a;" onclick="chooseStyle('habilidoso')">
-      <h3>🧠 Habilidoso</h3>
-      <p><b>Todo en tus manos:</b> juegas tú todos los minijuegos. A cambio, la zona verde del Choque Final es más ancha.</p>
+      <h3>🧠 Maestro de la Espada</h3>
+      <p>Tu acero, tus reglas. Juegas tú cada minijuego y, como recompensa, la zona verde del Choque Final es más ancha.</p>
     </div>
     <button class="btn-ghost" onclick="showScreen('screen-select')">← Cambiar guerrero</button>
   </div>
@@ -475,10 +475,10 @@ function chooseStyle(style) {
   player = { ...f, hp: 100, nextEnemyPoison: 0, fireArena: false, style: style };
   // Mezclar rivales y armar llaves
   let others = FIGHTERS.filter(x => x.id !== f.id).sort(() => Math.random() - 0.5);
-  let all = [player, ...others];
+  let all = [player, ...others.map(o => ({ ...o, hp: 100 }))];
   bracket = [];
   for (let i = 0; i < all.length; i += 2) {
-    bracket.push([all[i], { ...all[i+1], hp: 100 }]);
+    bracket.push([all[i], all[i+1]]);
   }
   renderBracket();
   showScreen("screen-bracket");
@@ -502,7 +502,7 @@ function startMatch() {
   // Encontrar rival del jugador
   const playerPair = bracket.find(p => p[0].id === player.id || p[1].id === player.id);
   enemy = playerPair[0].id === player.id ? playerPair[1] : playerPair[0];
-  enemy.hp = 100;
+  if (typeof enemy.hp !== "number") enemy.hp = 100;
   turn = 1;
   hondaUsed = false;
   enemyHondaUsed = false;
@@ -707,6 +707,10 @@ function finishMatch() {
       const s1 = pair[1].fue + pair[1].vel + pair[1].tec + pair[1].let;
       const prob0 = s0 / (s0 + s1);
       const winner = Math.random() < prob0 ? pair[0] : pair[1];
+      // El ganador simulado sale desgastado del duelo (más si fue parejo) y descansa un poco
+      const closeness = Math.min(s0, s1) / Math.max(s0, s1);
+      const dmgTaken = 15 + Math.floor(Math.random() * (20 + closeness * 15));
+      winner.hp = Math.min(100, Math.max(10, winner.hp - dmgTaken) + 20);
       nextRoundFighters.push(winner);
     }
   });
