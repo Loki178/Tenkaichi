@@ -394,11 +394,11 @@ const FIGHTERS = [
   { id: 7, name: "Fuma Kotaro", clan: "Hojo", fue: 94, vel: 96, tec: 78, let: 86, passive: "Droga Prohibida: +15 FUE en pelea, pero pierde 10 HP al ganar." },
   { id: 8, name: "Hayashizaki Jinsuke", clan: "Akechi", fue: 80, vel: 96, tec: 94, let: 80, passive: "Iai Relámpago: Siempre activa el minijuego de reflejos en Turno 1." },
   { id: 9, name: "Hozoin Inshun", clan: "Maeda", fue: 78, vel: 95, tec: 95, let: 78, passive: "Prodigio: +15% evasión contra rivales con más Fuerza." },
-  { id: 10, name: "Yasuke", clan: "Oda Nobutada", fue: 95, vel: 80, tec: 82, let: 85, passive: "Escudo de Ébano: Reduce el daño de golpes críticos rivales." },
+  { id: 10, name: "Yasuke", clan: "Oda Nobutada", fue: 95, vel: 80, tec: 82, let: 85, passive: "Escudo de Ébano: Recibe -15% de daño de todos los golpes y -30% extra de los críticos." },
   { id: 11, name: "Ogasawara Nagaharu", clan: "Uesugi", fue: 86, vel: 85, tec: 89, let: 78, passive: "24 Armas: Gana +8 en un stat aleatorio al iniciar cada pelea." },
-  { id: 12, name: "Toda Seigen", clan: "Konoe", fue: 74, vel: 88, tec: 94, let: 78, passive: "Byakuyagan: +15% base de evasión en todos los turnos." },
+  { id: 12, name: "Toda Seigen", clan: "Konoe", fue: 74, vel: 88, tec: 94, let: 78, passive: "Byakuyagan: +15% de evasión. Al esquivar reduce el daño un 70% (en vez de 50%) y contraataca con 8 de daño." },
   { id: 13, name: "Sasaki Kojiro", clan: "Akechi", fue: 76, vel: 90, tec: 91, let: 73, passive: "Cálculo Frío: Gana +6 TEC cada turno que avanza el combate." },
-  { id: 14, name: "Togo Shigekata", clan: "Shimazu", fue: 96, vel: 72, tec: 70, let: 88, passive: "Jigen-ryu: Daño masivo (+40%), pero es muy fácil de esquivar." },
+  { id: 14, name: "Togo Shigekata", clan: "Shimazu", fue: 96, vel: 72, tec: 70, let: 88, passive: "Jigen-ryu: +40% de daño y su primer tajo de cada duelo es crítico e inesquivable; el resto de sus ataques son más fáciles de esquivar." },
   { id: 15, name: "Hattori Hanzo", clan: "Takigawa", fue: 72, vel: 89, tec: 84, let: 77, passive: "Trucos Shinobi: Inicia cada pelea dañando 15 HP al rival con trampas." },
   { id: 16, name: "William Adams", clan: "Mori", fue: 75, vel: 80, tec: 74, let: 71, passive: "Arcabuz Extranjero: abre cada duelo con un disparo (-12 HP al rival) y su primer ataque es crítico seguro. Si toca escenario cerrado, +25 en todo." }
 ];
@@ -641,9 +641,9 @@ function executeAttack(att, def, isPlayerAtt) {
   let dodgeChance = (def.vel - att.tec) + 15;
   if (def.id === 12) dodgeChance += 15; // Toda Seigen
   if (def.id === 9 && att.fue > def.fue) dodgeChance += 15; // Inshun
-  if (att.id === 14) dodgeChance += 20; // Togo es fácil de esquivar
+  if (att.id === 14) dodgeChance += 10; // Togo es más fácil de esquivar
   dodgeChance = Math.max(5, Math.min(35, dodgeChance));
-  const dodged = Math.random() * 100 < dodgeChance;
+  let dodged = Math.random() * 100 < dodgeChance;
 
   // Cálculo daño
   let bonusFue = (att.id === 7) ? 15 : 0;
@@ -654,11 +654,15 @@ function executeAttack(att, def, isPlayerAtt) {
   let critChance = att.let * 0.35;
   if (att.id === 4 && def.hp < 50) critChance *= 2; // Yagyu ejecución
   let isCrit = (Math.random() * 100) < critChance;
-  if (att.id === 16 && !att.firstStrikeUsed) { att.firstStrikeUsed = true; isCrit = true; } // William Adams
+  if ((att.id === 16 || att.id === 14) && !att.firstStrikeUsed) { // William Adams y Togo: primer ataque crítico
+    att.firstStrikeUsed = true; isCrit = true;
+    if (att.id === 14) dodged = false; // el primer tajo de Togo no se esquiva
+  }
   if (isCrit) {
     dmg = Math.floor(dmg * 1.75);
-    if (def.id === 10) dmg = Math.floor(dmg * 0.7); // Yasuke escudo
+    if (def.id === 10) dmg = Math.floor(dmg * 0.7); // Yasuke escudo contra críticos
   }
+  if (def.id === 10) dmg = Math.floor(dmg * 0.85); // Yasuke: -15% a todos los golpes
 
   // Hino Choko pasiva turno 1
   if (def.id === 2 && turn === 1) {
@@ -667,9 +671,16 @@ function executeAttack(att, def, isPlayerAtt) {
   }
 
   // Esquiva parcial: reduce el daño a la mitad (mínimo 1)
-  if (dodged) dmg = Math.max(1, Math.floor(dmg * 0.5));
+  if (dodged) dmg = Math.max(1, Math.floor(dmg * (def.id === 12 ? 0.3 : 0.5)));
 
   def.hp -= dmg;
+
+  // Toda Seigen: contraataque al esquivar (no puede matar al atacante)
+  let counterText = "";
+  if (dodged && def.id === 12 && def.hp > 0) {
+    att.hp = Math.max(1, att.hp - 8);
+    counterText = ` ¡Y contraataca (-8 HP a ${att.name})!`;
+  }
 
   // Honda Tadakatsu pasiva sobrevivir a 1 HP
   if (def.hp <= 0 && def.id === 5) {
@@ -686,9 +697,9 @@ function executeAttack(att, def, isPlayerAtt) {
   }
 
   if (dodged && isCrit) {
-    addLog(`💨 ${def.name} esquiva parcialmente el golpe crítico de ${att.name} y recibe ${dmg} de daño.`, "log-crit");
+    addLog(`💨 ${def.name} esquiva parcialmente el golpe crítico de ${att.name} y recibe ${dmg} de daño.${counterText}`, "log-crit");
   } else if (dodged) {
-    addLog(`💨 ${def.name} esquiva a medias el ataque de ${att.name} y recibe solo ${dmg} de daño.`);
+    addLog(`💨 ${def.name} esquiva a medias el ataque de ${att.name} y recibe solo ${dmg} de daño.${counterText}`);
   } else if (isCrit) {
     addLog(`💥 ¡GOLPE CRÍTICO! ${att.name} conecta un tajo brutal de ${dmg} de daño.`, "log-crit");
   } else {
